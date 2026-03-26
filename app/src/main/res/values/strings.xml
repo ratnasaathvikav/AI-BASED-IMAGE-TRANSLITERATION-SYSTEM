@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">Transliteration App</string>
+    <string-array name="languages">
+        <item>English</item>
+        <item>Hindi</item>
+        <item>Telugu</item>
+    </string-array>
+
+</resources>
