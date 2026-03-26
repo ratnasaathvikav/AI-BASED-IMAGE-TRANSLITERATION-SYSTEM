@@ -26,6 +26,19 @@ android {
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8
     }
+
+    packaging {
+        resources {
+            excludes += "/META-INF/INDEX.LIST"
+            excludes += "/META-INF/DEPENDENCIES"
+            excludes += "/META-INF/LICENSE"
+            excludes += "/META-INF/LICENSE.txt"
+            excludes += "/META-INF/NOTICE"
+            excludes += "/META-INF/NOTICE.txt"
+            excludes += "/META-INF/ASL2.0"
+            excludes += "META-INF/io.netty.versions.properties"
+        }
+    }
 }
 
 dependencies {
@@ -47,11 +60,23 @@ dependencies {
     implementation 'io.grpc:grpc-okhttp:1.57.2'
     implementation 'com.google.auth:google-auth-library-oauth2-http:1.19.0'
 
-
     // SDP
     implementation "com.intuit.sdp:sdp-android:1.1.0"
 
     testImplementation libs.junit
     androidTestImplementation libs.ext.junit
     androidTestImplementation libs.espresso.core
+
+    // Resolution strategy for Guava conflict
+    modules {
+        module("com.google.guava:listenablefuture") {
+            replacedBy("com.google.guava:guava", "listenablefuture is part of guava")
+        }
+    }
+}
+
+configurations.all {
+    resolutionStrategy {
+        force 'com.google.guava:guava:32.1.1-android'
+    }
 }
