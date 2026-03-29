@@ -7,6 +7,7 @@ import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.MediaStore;
+import android.util.Log;
 import android.view.View;
 import android.widget.ImageView;
 
@@ -163,10 +164,19 @@ public class CameraManager {
                             @NonNull ImageCapture.OutputFileResults output) {
 
                         Uri imageUri = Uri.fromFile(file);
+                        // 🔥 DEBUG: Print exact file path
+                        Log.d("IMAGE_PATH", "Captured: " + file.getAbsolutePath());
+                        Log.d("IMAGE_PATH", "File exists: " + file.exists());
+
+                        resultImage.setImageURI(imageUri);
+
+                        resultImage.setVisibility(View.VISIBLE);
+                        resultImage.setAlpha(0f);
+                        resultImage.setImageURI(imageUri);
+
+                        resultImage.animate().alpha(1f).setDuration(150);
 
                         previewView.setVisibility(View.GONE);
-                        resultImage.setVisibility(View.VISIBLE);
-                        resultImage.setImageURI(imageUri);
 
                         if (captureCallback != null) {
                             captureCallback.onImageCaptured(imageUri);

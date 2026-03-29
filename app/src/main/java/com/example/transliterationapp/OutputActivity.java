@@ -12,7 +12,6 @@ import androidx.appcompat.widget.Toolbar;
 public class OutputActivity extends AppCompatActivity {
 
     private TextView resultText;
-    private Button goBackButton;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -22,10 +21,8 @@ public class OutputActivity extends AppCompatActivity {
         setupToolbar();
         initViews();
         displayTransliteratedText();
-        setupClickListeners();
     }
 
-    // ================= Toolbar Setup =================
     private void setupToolbar() {
         Toolbar toolbar = findViewById(R.id.toolBar);
         setSupportActionBar(toolbar);
@@ -36,32 +33,33 @@ public class OutputActivity extends AppCompatActivity {
         }
     }
 
-    // ================= Initialize Views =================
     private void initViews() {
         resultText = findViewById(R.id.resultText);
-        goBackButton = findViewById(R.id.goBackButton);
     }
 
-    // ================= Display Text =================
     private void displayTransliteratedText() {
         Intent intent = getIntent();
+        String ocrText = intent.getStringExtra("OCR_TEXT");
+        String detectedLang = intent.getStringExtra("DETECTED_LANG");
+        String targetLang = intent.getStringExtra("TARGET_LANG");
         String transliteratedText = intent.getStringExtra("TRANSLITERATED_TEXT");
 
-        if (transliteratedText != null && !transliteratedText.isEmpty()) {
-            resultText.setText(transliteratedText);
-        } else {
-            resultText.setText("No transliterated text available.");
+        StringBuilder sb = new StringBuilder();
+
+        if (detectedLang != null) {
+            sb.append("Detected: ").append(detectedLang).append(" → ").append(targetLang).append("\n\n");
         }
+        if (ocrText != null && !ocrText.trim().isEmpty()) {
+            sb.append("OCR: ").append(ocrText).append("\n\n");
+        }
+        if (transliteratedText != null && !transliteratedText.trim().isEmpty()) {
+            sb.append("✅ ").append(transliteratedText);
+        } else {
+            sb.append("No transliteration result");
+        }
+
+        resultText.setText(sb.toString());
     }
-
-    // ================= Click Listeners =================
-    private void setupClickListeners() {
-
-        // Go Back button
-        goBackButton.setOnClickListener(v -> finish());
-    }
-
-    // ================= Toolbar Back Arrow =================
     @Override
     public boolean onSupportNavigateUp() {
         finish();
