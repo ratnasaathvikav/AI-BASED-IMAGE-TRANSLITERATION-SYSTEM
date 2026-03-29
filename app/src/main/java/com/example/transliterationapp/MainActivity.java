@@ -44,6 +44,9 @@ public class MainActivity extends AppCompatActivity {
     private CameraManager cameraManager;
     private View bottomRow;
     private ImageView btnDiscard;
+    private View loadingOverlay;
+    private android.widget.ProgressBar loadingProgress;
+    private android.widget.TextView loadingText;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -58,6 +61,9 @@ public class MainActivity extends AppCompatActivity {
         transliterateButton = findViewById(R.id.transliterate);
         bottomRow = findViewById(R.id.bottomRow);
         btnDiscard = findViewById(R.id.btnDiscard);
+        loadingOverlay = findViewById(R.id.loadingOverlay);
+        loadingProgress = findViewById(R.id.loadingProgress);
+        loadingText = findViewById(R.id.loadingText);
 
         cameraManager = new CameraManager(
                 this,
@@ -91,13 +97,11 @@ public class MainActivity extends AppCompatActivity {
                 previewView.setVisibility(View.VISIBLE);
                 bottomRow.setVisibility(View.VISIBLE);
                 btnDiscard.setVisibility(View.GONE);
-
                 cameraManager.startCamera();
             } else {
                 // Capture case
                 resultImage.setImageDrawable(null);
                 cameraManager.takePhoto();
-
                 previewView.setVisibility(View.GONE);
                 resultImage.setVisibility(View.VISIBLE);
                 bottomRow.setVisibility(View.GONE);
@@ -106,14 +110,12 @@ public class MainActivity extends AppCompatActivity {
         });
 
         btnDiscard.setOnClickListener(v -> {
-            resultImage.setImageDrawable(null);   // 🔥 IMPORTANT
-            resultImage.setImageURI(null);        // extra safety
-
+            resultImage.setImageDrawable(null);
+            resultImage.setImageURI(null);
             resultImage.setVisibility(View.GONE);
             previewView.setVisibility(View.VISIBLE);
             bottomRow.setVisibility(View.VISIBLE);
             btnDiscard.setVisibility(View.GONE);
-
             cameraManager.startCamera();
         });
 
@@ -127,6 +129,9 @@ public class MainActivity extends AppCompatActivity {
                 return;
             }
 
+            // SHOW LOADING SCREEN
+            showLoading(true);
+
             // Get target lang from spinner
             String[] codes = getResources().getStringArray(R.array.language_codes);
             int pos = targetLangSpinner.getSelectedItemPosition();
@@ -139,11 +144,26 @@ public class MainActivity extends AppCompatActivity {
                         this.getContentResolver(),
                         selectedImageUri
                 );
-                sendImageToServer(bitmap, tgtLangCode);  // Only target lang!
+                sendImageToServer(bitmap, tgtLangCode);
             } catch (Exception e) {
                 e.printStackTrace();
+                showLoading(false);
             }
         });
+    }
+
+    private void showLoading(boolean show) {
+        if (show) {
+            loadingOverlay.setVisibility(View.VISIBLE);
+            loadingProgress.setVisibility(View.VISIBLE);
+            loadingText.setVisibility(View.VISIBLE);
+            transliterateButton.setEnabled(false);
+        } else {
+            loadingOverlay.setVisibility(View.GONE);
+            loadingProgress.setVisibility(View.GONE);
+            loadingText.setVisibility(View.GONE);
+            transliterateButton.setEnabled(true);
+        }
     }
 
     @Override
@@ -154,18 +174,16 @@ public class MainActivity extends AppCompatActivity {
             Uri imageUri = data.getData();
             Log.d("GALLERY", "Selected URI: " + imageUri);
 
-            // Hide preview, show result
             previewView.setVisibility(View.GONE);
             resultImage.setVisibility(View.VISIBLE);
             resultImage.setImageURI(imageUri);
             galleryThumb.setImageURI(imageUri);
             bottomRow.setVisibility(View.GONE);
             btnDiscard.setVisibility(View.VISIBLE);
-
-            // Set for transliteration
             selectedImageUri = imageUri;
         }
     }
+
     private void sendImageToServer(Bitmap bitmap, String tgtLang) {
         try {
             File file = bitmapToFile(bitmap);
@@ -184,6 +202,8 @@ public class MainActivity extends AppCompatActivity {
             call.enqueue(new Callback<ApiResponse>() {
                 @Override
                 public void onResponse(Call<ApiResponse> call, Response<ApiResponse> response) {
+                    runOnUiThread(() -> showLoading(false));
+
                     Log.d("API_RESPONSE", "Status: " + response.code());
                     if (response.isSuccessful() && response.body() != null) {
                         ApiResponse res = response.body();
@@ -203,14 +223,17 @@ public class MainActivity extends AppCompatActivity {
 
                 @Override
                 public void onFailure(Call<ApiResponse> call, Throwable t) {
+                    runOnUiThread(() -> showLoading(false));
                     Log.e("API_ERROR", t.getMessage());
                 }
             });
         } catch (Exception e) {
+            showLoading(false);
             Log.e("SEND_ERROR", e.getMessage());
             e.printStackTrace();
         }
     }
+
     private File bitmapToFile(Bitmap bitmap) throws IOException {
         File file = new File(getCacheDir(), "image.jpg");
         FileOutputStream fos = new FileOutputStream(file);
@@ -218,61 +241,5 @@ public class MainActivity extends AppCompatActivity {
         fos.flush();
         fos.close();
         return file;
-    }
-
-    private void sendImageToServer(Bitmap bitmap, String srcLang, String tgtLang) {
-        try {
-            File file = bitmapToFile(bitmap);
-
-            RequestBody reqFile = RequestBody.create(
-                    MediaType.parse("image/*"),
-                    file
-            );
-
-            MultipartBody.Part body = MultipartBody.Part.createFormData(
-                    "image", file.getName(), reqFile
-            );
-
-            RequestBody tgtLangBody = RequestBody.create(
-                    MediaType.parse("text/plain"), tgtLang
-            );
-
-            Retrofit retrofit = new Retrofit.Builder()
-                    .baseUrl("http://192.168.1.2:5000/")   // your PC IP, or 10.0.2.2 for emulator
-                    .addConverterFactory(GsonConverterFactory.create())
-                    .build();
-
-            ApiService apiService = retrofit.create(ApiService.class);
-
-            Call<ApiResponse> call = apiService.uploadImage(body, tgtLangBody);
-
-            call.enqueue(new Callback<ApiResponse>() {
-                @Override
-                public void onResponse(Call<ApiResponse> call, Response<ApiResponse> response) {
-                    Log.d("API_RESPONSE", "Status: " + response.code());
-                    Log.d("API_RESPONSE", "Body: " + (response.body() != null ? response.body().toString() : "NULL"));
-
-                    if (response.isSuccessful() && response.body() != null) {
-                        ApiResponse body = response.body();
-                        Log.d("API_RESPONSE", "OCR: '" + body.ocr_text + "'");
-                        Log.d("API_RESPONSE", "Processed: '" + body.processed + "'");
-                        Log.d("API_RESPONSE", "Output: '" + body.output + "'");
-
-                        // ... rest of your code
-                    } else {
-                        Log.e("API_ERROR", "Not successful or body null. Code: " + response.code());
-                    }
-                }
-
-                @Override
-                public void onFailure(Call<ApiResponse> call, Throwable t) {
-                    Log.e("API_ERROR", t.getMessage());
-                    t.printStackTrace();
-                }
-            });
-
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
     }
 }
