@@ -9,9 +9,10 @@ import retrofit2.http.Part;
 
 public interface ApiService {
     @Multipart
-    @POST("ocr-transliterate")
+    @POST("transliterate_app")
     Call<ApiResponse> uploadImage(
             @Part MultipartBody.Part image,
-            @Part("target_lang") RequestBody targetLang  // ONLY target_lang!
+            @Part("source_lang") RequestBody sourceLang,
+            @Part("target_lang") RequestBody targetLang
     );
 }

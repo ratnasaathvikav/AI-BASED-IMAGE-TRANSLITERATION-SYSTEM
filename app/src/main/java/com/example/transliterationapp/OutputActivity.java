@@ -45,14 +45,14 @@ public class OutputActivity extends AppCompatActivity {
 
         StringBuilder sb = new StringBuilder();
 
-        if (detectedLang != null) {
-            sb.append("Detected: ").append(detectedLang).append(" → ").append(targetLang).append("\n\n");
-        }
-        if (ocrText != null && !ocrText.trim().isEmpty()) {
-            sb.append("OCR: ").append(ocrText).append("\n\n");
-        }
+//        if (detectedLang != null) {
+//            sb.append("Detected: ").append(detectedLang).append(" → ").append(targetLang).append("\n\n");
+//        }
+//        if (ocrText != null && !ocrText.trim().isEmpty()) {
+//            sb.append("OCR: ").append(ocrText).append("\n\n");
+//        }
         if (transliteratedText != null && !transliteratedText.trim().isEmpty()) {
-            sb.append("✅ ").append(transliteratedText);
+            sb.append("").append(transliteratedText);
         } else {
             sb.append("No transliteration result");
         }

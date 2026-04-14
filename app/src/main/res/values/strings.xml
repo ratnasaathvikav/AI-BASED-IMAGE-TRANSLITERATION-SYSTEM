@@ -1,29 +1,46 @@
 <resources>
-<string name="app_name">TransliterationApp</string>
+    <string name="app_name">TransliterationApp</string>
 
-<!-- Spinner languages -->
-<string-array name="languages">
-    <item>Hindi</item>
-    <item>Telugu</item>
-    <item>Tamil</item>
-    <item>Kannada</item>
-    <item>Malayalam</item>
-    <item>Bengali</item>
-    <item>Gujarati</item>
-    <item>Punjabi</item>
-    <item>Oriya</item>
-</string-array>
+    <!-- Spinner languages -->
+    <string-array name="srclanguages">
+        <item>Choose Source Language</item>
+        <item>English</item>
+        <item>Hindi</item>
+        <item>Telugu</item>
+        <item>Tamil</item>
+        <item>Kannada</item>
+        <item>Malayalam</item>
+        <item>Bengali</item>
+        <item>Gujarati</item>
+        <item>Punjabi</item>
+        <item>Oriya</item>
+    </string-array>
 
-<!-- Language codes array (optional, for cleaner mapping) -->
-<string-array name="language_codes">
-    <item>hi</item>
-    <item>te</item>
-    <item>ta</item>
-    <item>kn</item>
-    <item>ml</item>
-    <item>bn</item>
-    <item>gu</item>
-    <item>pa</item>
-    <item>or</item>
-</string-array>
+    <string-array name="tarlanguages">
+        <item>Choose Target Language</item>
+        <item>English</item>
+        <item>Hindi</item>
+        <item>Telugu</item>
+        <item>Tamil</item>
+        <item>Kannada</item>
+        <item>Malayalam</item>
+        <item>Bengali</item>
+        <item>Gujarati</item>
+        <item>Punjabi</item>
+        <item>Oriya</item>
+    </string-array>
+
+    <!-- Language codes array -->
+    <string-array name="language_codes">
+        <item>eng</item>
+        <item>hin</item>
+        <item>tel</item>
+        <item>tam</item>
+        <item>kan</item>
+        <item>mal</item>
+        <item>ben</item>
+        <item>guj</item>
+        <item>pan</item>
+        <item>ori</item>
+    </string-array>
 </resources>

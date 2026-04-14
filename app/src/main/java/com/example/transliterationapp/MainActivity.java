@@ -11,6 +11,7 @@ import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.Spinner;
+import android.widget.Toast;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
@@ -38,6 +39,7 @@ public class MainActivity extends AppCompatActivity {
     private ImageView resultImage;
     private ImageView galleryThumb;
     private Button captureButton;
+    private Spinner srcLangSpinner;
     private Spinner targetLangSpinner;
     private Button transliterateButton;
     private Uri selectedImageUri;
@@ -57,7 +59,8 @@ public class MainActivity extends AppCompatActivity {
         resultImage = findViewById(R.id.resultImage);
         galleryThumb = findViewById(R.id.galleryThumb);
         captureButton = findViewById(R.id.captureImage);
-        targetLangSpinner = findViewById(R.id.languages);
+        srcLangSpinner = findViewById(R.id.srclanguages);
+        targetLangSpinner = findViewById(R.id.tarlanguages);
         transliterateButton = findViewById(R.id.transliterate);
         bottomRow = findViewById(R.id.bottomRow);
         btnDiscard = findViewById(R.id.btnDiscard);
@@ -66,27 +69,45 @@ public class MainActivity extends AppCompatActivity {
         loadingText = findViewById(R.id.loadingText);
 
         cameraManager = new CameraManager(
-                this,
-                previewView,
-                resultImage,
-                galleryThumb,
+                this, previewView, resultImage, galleryThumb,
                 uri -> selectedImageUri = uri
         );
 
-        setupSpinner();
+        setupSpinners();
         setupClicks();
         cameraManager.handlePermissions();
     }
 
-    private void setupSpinner() {
-        ArrayAdapter<CharSequence> adapter =
+    private void setupSpinners() {
+
+        // Source Spinner
+        ArrayAdapter<CharSequence> srcAdapter =
                 ArrayAdapter.createFromResource(
                         this,
-                        R.array.languages,
+                        R.array.srclanguages,
                         android.R.layout.simple_spinner_item
                 );
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        targetLangSpinner.setAdapter(adapter);
+
+        srcAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        srcLangSpinner.setAdapter(srcAdapter);
+
+        // Set placeholder selected
+        srcLangSpinner.setSelection(0);
+
+
+        // Target Spinner
+        ArrayAdapter<CharSequence> tgtAdapter =
+                ArrayAdapter.createFromResource(
+                        this,
+                        R.array.tarlanguages,
+                        android.R.layout.simple_spinner_item
+                );
+
+        tgtAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        targetLangSpinner.setAdapter(tgtAdapter);
+
+        // Set placeholder selected
+        targetLangSpinner.setSelection(0);
     }
 
     private void setupClicks() {
@@ -124,30 +145,38 @@ public class MainActivity extends AppCompatActivity {
         });
 
         transliterateButton.setOnClickListener(v -> {
-            if (selectedImageUri == null) {
-                Log.e("DEBUG", "Image is NULL");
+            // FIXED: Check position > 0 (skip placeholder)
+            if (srcLangSpinner.getSelectedItemPosition() <= 0 ||
+                    targetLangSpinner.getSelectedItemPosition() <= 0) {
+                Toast.makeText(this, "Please select both source and target languages", Toast.LENGTH_SHORT).show();
                 return;
             }
 
-            // SHOW LOADING SCREEN
+            if (selectedImageUri == null) {
+                Toast.makeText(this, "Please capture or select an image", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
             showLoading(true);
 
-            // Get target lang from spinner
+            // FIXED: Subtract 1 from spinner position to match language_codes
             String[] codes = getResources().getStringArray(R.array.language_codes);
-            int pos = targetLangSpinner.getSelectedItemPosition();
-            String tgtLangCode = pos >= 0 && pos < codes.length ? codes[pos] : "hi";
+            int srcIndex = srcLangSpinner.getSelectedItemPosition() - 1;  // Skip placeholder
+            int tgtIndex = targetLangSpinner.getSelectedItemPosition() - 1;  // Skip placeholder
 
-            Log.d("API_CALL", "Sending target_lang: " + tgtLangCode);
+            String srcLangCode = codes[srcIndex];
+            String tgtLangCode = codes[tgtIndex];
+
+            Log.d("API_CALL", "Source: " + srcLangCode + " → Target: " + tgtLangCode);
 
             try {
                 Bitmap bitmap = MediaStore.Images.Media.getBitmap(
-                        this.getContentResolver(),
-                        selectedImageUri
-                );
-                sendImageToServer(bitmap, tgtLangCode);
+                        this.getContentResolver(), selectedImageUri);
+                sendImageToServer(bitmap, srcLangCode, tgtLangCode);
             } catch (Exception e) {
                 e.printStackTrace();
                 showLoading(false);
+                Toast.makeText(this, "Error processing image", Toast.LENGTH_SHORT).show();
             }
         });
     }
@@ -184,37 +213,31 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    private void sendImageToServer(Bitmap bitmap, String tgtLang) {
+    private void sendImageToServer(Bitmap bitmap, String srcLang, String tgtLang) {
         try {
             File file = bitmapToFile(bitmap);
             RequestBody reqFile = RequestBody.create(MediaType.parse("image/*"), file);
             MultipartBody.Part body = MultipartBody.Part.createFormData("image", file.getName(), reqFile);
+            RequestBody srcLangBody = RequestBody.create(MediaType.parse("text/plain"), srcLang);
             RequestBody tgtLangBody = RequestBody.create(MediaType.parse("text/plain"), tgtLang);
 
             Retrofit retrofit = new Retrofit.Builder()
-                    .baseUrl("http://192.168.1.2:5000/")
+                    .baseUrl("http://192.168.1.4:5000")
                     .addConverterFactory(GsonConverterFactory.create())
                     .build();
 
             ApiService apiService = retrofit.create(ApiService.class);
-            Call<ApiResponse> call = apiService.uploadImage(body, tgtLangBody);
+            Call<ApiResponse> call = apiService.uploadImage(body, srcLangBody, tgtLangBody);
 
             call.enqueue(new Callback<ApiResponse>() {
                 @Override
                 public void onResponse(Call<ApiResponse> call, Response<ApiResponse> response) {
                     runOnUiThread(() -> showLoading(false));
-
-                    Log.d("API_RESPONSE", "Status: " + response.code());
                     if (response.isSuccessful() && response.body() != null) {
                         ApiResponse res = response.body();
-                        Log.d("API_RESPONSE", "Detected: " + res.detected_src_lang);
-                        Log.d("API_RESPONSE", "Target: " + res.user_tgt_lang);
-                        Log.d("API_RESPONSE", "OCR: '" + res.ocr_text + "'");
-                        Log.d("API_RESPONSE", "OUTPUT: '" + res.output + "'");
-
                         Intent intent = new Intent(MainActivity.this, OutputActivity.class);
                         intent.putExtra("OCR_TEXT", res.ocr_text);
-                        intent.putExtra("DETECTED_LANG", res.detected_src_lang);
+                        intent.putExtra("SOURCE_LANG", res.user_src_lang);
                         intent.putExtra("TARGET_LANG", res.user_tgt_lang);
                         intent.putExtra("TRANSLITERATED_TEXT", res.output);
                         startActivity(intent);
