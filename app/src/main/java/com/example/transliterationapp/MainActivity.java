@@ -15,6 +15,7 @@ import android.widget.Toast;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.Toolbar;
 import androidx.camera.view.PreviewView;
 
 import java.io.File;
@@ -73,13 +74,22 @@ public class MainActivity extends AppCompatActivity {
                 uri -> selectedImageUri = uri
         );
 
+        setupToolbar();
         setupSpinners();
         setupClicks();
         cameraManager.handlePermissions();
     }
 
-    private void setupSpinners() {
+    private void setupToolbar() {
+        Toolbar toolbar = findViewById(R.id.toolBar);
+        setSupportActionBar(toolbar);
 
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().setTitle("ScriptLens");
+        }
+    }
+
+    private void setupSpinners() {
         // Source Spinner
         ArrayAdapter<CharSequence> srcAdapter =
                 ArrayAdapter.createFromResource(
@@ -222,7 +232,7 @@ public class MainActivity extends AppCompatActivity {
             RequestBody tgtLangBody = RequestBody.create(MediaType.parse("text/plain"), tgtLang);
 
             Retrofit retrofit = new Retrofit.Builder()
-                    .baseUrl("http://192.168.1.4:5000")
+                    .baseUrl("http://10.10.8.206:5000")
                     .addConverterFactory(GsonConverterFactory.create())
                     .build();
 

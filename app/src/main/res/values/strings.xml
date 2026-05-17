@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">TransliterationApp</string>
+    <string name="app_name">ScriptLens</string>
 
     <!-- Spinner languages -->
     <string-array name="srclanguages">
